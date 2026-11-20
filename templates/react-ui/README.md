@@ -15,7 +15,7 @@ server rendering (a future `nextjs-ui` template covers that).
 Only `proxy-stanza` may be regenerated across apps; everything under `app/`
 is app property after scaffold.
 
-## Scaffold (Muse)
+## Scaffold (agent)
 
 `create <path> --template react-ui` copies `app/` to `apps/<path>/` and
 writes `.gongsho-deployment.yaml` beside it (harness-owned). Then:

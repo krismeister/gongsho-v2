@@ -34,7 +34,7 @@ after scaffold changes nothing). Resolved at authoring (2026-11-11):
   `{{PATH}}`, `{{REPO}}` placeholders (renders to `proxy.md` shape verbatim).
 - `config/health.json` — machine-readable health spec for harness probes:
   `{"path": ..., "status": ..., "body": ...}`.
-- `app/` — scaffold source, copied to the deployment (only part Muse edits
+- `app/` — scaffold source, copied to the deployment (only part agents edit
   downstream): `design/`, `go.mod`/`go.sum`, `service/`, `migrations/`,
   `e2e/`, `.example.env`, `main.go`, `README.md`. `gen/` is NOT shipped: it
   is generated post-scaffold (its imports carry the rendered module path)
@@ -135,4 +135,4 @@ is app property after scaffold.
 - The expected `/info` id derives from the request URL's last three path
   segments, so the same test works on stable and `/dev/<session>/` routes.
 - Stanza uses tabs (caddy-fmt canonical); binary name suggestion is `api`
-  under `bin/<path>/`; OpenAPI title stays Goa's default until Muse designs.
+  under `bin/<path>/`; OpenAPI title stays Goa's default until the API is designed.

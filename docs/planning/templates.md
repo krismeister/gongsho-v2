@@ -55,7 +55,7 @@ Port `:8181`; strip API prefixes; constant Host; UI fallback plus cache
 split; default Caddy logging; `.sh` harness; `create` name; `retire`
 in v1; `template-new` skipped; bumps later; `dev-up` routes-only with
 e2e building bundles; empty `vars` kept; deployment dirs flat once
-scaffolded; app config Muse-editable; proxy files re-rendered
+scaffolded; app config agent-editable; proxy files re-rendered
 (derived, ignored); scratch under `run/`; HTTP/JSON-only transports;
 pins plus driver plus socket verification at implementation;
 compiler-plus-regen strictness only; TanStack later; constants via first

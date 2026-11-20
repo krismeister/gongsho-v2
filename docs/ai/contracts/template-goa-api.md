@@ -23,7 +23,7 @@ Goa quickstart at time of writing; pin exact versions at implementation.
 - `main.go` — entrypoint: reads `DB_PATH`/`SOCKET_PATH` from the environment
   (injected by `start`; the app never derives paths), opens the DB, serves
   the Goa server on the unix socket.
-- `README.md` — scaffold, run, wire, and test commands for Muse.
+- `README.md` — scaffold, run, wire, and test commands for coding agents.
 
 ## Generation and guarantees
 

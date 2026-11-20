@@ -13,5 +13,5 @@ Flows proven, in order: scaffold, build, and deploy all three; UI freshness
 checks against both APIs; browser e2e placing an order end to end; kill -9
 on an API with proxy-502 plus clean restart recovery; full reset to clean
 state. The demo doubles as the living example behind the exit gate: a
-fresh-prompt Muse session must reproduce an equivalent triple from READMEs
+fresh-prompt agent session must reproduce an equivalent triple from READMEs
 alone.

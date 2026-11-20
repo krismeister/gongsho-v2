@@ -15,6 +15,10 @@ official Vite `react-ts` template shape plus gongsho wiring.
   `--base` flag (verified Vite behavior), never baked into the file.
 - `index.html`, `src/` — entry plus `App` and API callers using the
   generated client. Same-origin calls only; no CORS configuration exists.
+- `public/` — static site root: the `gen-config.json` placeholder plus
+  the favicon defaults (`icon.svg`, `favicon.ico`,
+  `apple-touch-icon.png`) linked from `index.html`; Vite rebases the
+  hrefs per build `--base`.
 - No `openapi-ts.config.ts`: Hey runs via CLI flags from `scripts/gen-client.sh`
   (one run per snapshot spec), which wins over file config for multi-spec
   looping (assumed).
@@ -30,7 +34,7 @@ official Vite `react-ts` template shape plus gongsho wiring.
   paths this UI calls. The app reads it relative to its base (assumed;
   avoids build-time env plumbing). The `gen-` prefix reserves the name to
   the harness so an app-owned `config.json` can never collide.
-- `README.md` — scaffold, run, wire, and test commands for Muse.
+- `README.md` — scaffold, run, wire, and test commands for coding agents.
 
 ## Build profiles
 

@@ -33,7 +33,7 @@ stub model when no key is set. Node 22.18.0 or later; exact versions in
 - `.example.env` — documents app env: injected `{{DB_PATH}}`/`{{SOCKET_PATH}}`
   (never set here) plus settable tunables (`LOG_LEVEL`, `LLM_*`). Copied
   to `.env` at scaffold; the app never reads this file directly.
-- `README.md`, `AGENTS.md` — scaffold, run, wire, and test commands for Muse.
+- `README.md`, `AGENTS.md` — scaffold, run, wire, and test commands for coding agents.
 
 ## Build and guarantees
 

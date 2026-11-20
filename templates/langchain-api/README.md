@@ -37,7 +37,7 @@ after scaffold changes nothing). Resolved at authoring (2026-11-18):
   `{{PATH}}`, `{{REPO}}` placeholders (renders to `proxy.md` shape verbatim).
 - `config/health.json` — machine-readable health spec for harness probes:
   `{"path": ..., "status": ..., "body": ...}`.
-- `app/` — scaffold source, copied to the deployment (only part Muse edits
+- `app/` — scaffold source, copied to the deployment (only part agents edit
   downstream): `src/` (env, db, model, saver, graph, server, main),
   `migrations/` (sessions, checkpoint tables), `gen/openapi.json`
   (committed, served verbatim), `e2e/` (node:test flow), `.example.env`,
