@@ -71,3 +71,5 @@ else
     log "verified through Caddy ($CADDY_ORIGIN/$_path/)"
 fi
 log "deployed '$_id'"
+# Versioning-ledger completion hook (env-gated; silent no-op when unset).
+ledger_notify "$_id" "deploy"

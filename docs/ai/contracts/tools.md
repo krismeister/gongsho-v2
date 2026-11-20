@@ -56,6 +56,21 @@ alongside Go, Node, Caddy).
   (APIs first): build when stale, start APIs unless running, verify
   all through Caddy. Idempotent; collects per-deployment failures.
 
+### Versioning-ledger completion hook
+
+Env-gated on `LEDGER_API_URL` (unset or empty by default). When set to
+the full phase-complete (or close) endpoint for the phase being executed,
+the phase-execution verbs — `build`, `deploy`, `e2e` only — POST
+`{"commit":"<sha>"}` to it on success, where `<sha>` is the deployment
+repo's HEAD (`git rev-parse HEAD` in the app dir, `unknown` when the app
+dir is not a git repo). When unset or empty: zero calls, zero behavior
+change (the hook returns before curl, with no log output). A failed
+notification (unreachable API, missing curl) is logged but never fails
+the verb. No other verb notifies. The `create` verb git-inits each new
+deployment repo (plus a scaffold commit), so later work follows
+e2e-green-then-commit-then-POST-sha; `retire` archives the app dir with
+its `.git` history intact.
+
 ## System-lane verbs (human-driven)
 
 - `template-check <template>` — scaffold a scratch app, build, check, tear

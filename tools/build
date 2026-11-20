@@ -106,3 +106,5 @@ else
     mv -- "${_bin}.new" "$_bin" || die "bundle promotion failed"
     log "built $_bin (base /$_path/)"
 fi
+# Versioning-ledger completion hook (env-gated; silent no-op when unset).
+ledger_notify "$_id" "build"

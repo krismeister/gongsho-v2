@@ -6,6 +6,7 @@ set -eu
 TEST_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 R=$(CDPATH= cd -- "$TEST_DIR/../.." && pwd)
 unset GONGSHO_HOME GONGSHO_SCHEME GONGSHO_HOST GONGSHO_PORT GONGSHO_START_HEALTH_TIMEOUT GONGSHO_STOP_GRACE GONGSHO_MIGRATE_VERSION GONGSHO_PNPM_VERSION
+unset LEDGER_API_URL CURL_CALL_LOG
 F=$(mktemp -d)
 _killall() {
     for _pf in "$F"/proxy/sockets/*.pid; do
@@ -77,11 +78,13 @@ else
     bad "create ui scaffold"
 fi
 _pin9="$F/apps/verify/loop/ui-9/.gongsho-deployment.yaml"
-if grep -q '^id: verify_loop_ui-9$' "$_pin9" && grep -q 'templateVersion: "1.0"' "$_pin9" && ! grep -q '^db:' "$_pin9"; then
+_pin9_ver=$(yq eval -r '.version' "$R/templates/react-ui/.gongsho-tpl.yaml")
+if grep -q '^id: verify_loop_ui-9$' "$_pin9" && grep -q "templateVersion: \"$_pin9_ver\"" "$_pin9" && ! grep -q '^db:' "$_pin9"; then
     ok "create ui pin"
 else
-    bad "create ui pin"
+    bad "create ui pin (want templateVersion \\"$_pin9_ver\\")"
 fi
+unset _pin9_ver
 if grep -q -F "$F/bin/verify/loop/ui-9" "$F/proxy/deployments/verify_loop_ui-9"; then
     ok "create ui proxy"
 else
@@ -486,6 +489,74 @@ printf '<html>ui</html>' >"$F/bin/acme/shop/ui-1/index.html"
 printf 'x' >"$F/bin/acme/shop/ui-1/assets/app.js"
 touch "$F/bin/acme/shop/ui-1/index.html" "$F/bin/acme/shop/ui-1/assets/app.js"
 expect_rc_grep "build if-stale ui fresh" 0 "up to date" build --if-stale acme_shop_ui-1
+
+# --- ledger hook: stub-API positive plus unset-URL silence (build only) ---
+mkdir -p "$F/apps/acme/shop/api-9"
+cat >"$F/apps/acme/shop/api-9/.gongsho-deployment.yaml" <<'EOF'
+id: acme_shop_api-9
+path: acme/shop/api-9
+template: goa-api
+templateVersion: "1.0"
+vars: {}
+db:
+  type: SQLite
+  path: acme_shop_api-9/app.db
+created: "2026-11-11T12:00:00Z"
+EOF
+mkdir -p "$F/mstubbin"
+cat >"$F/mstubbin/go" <<'SHEOF'
+#!/bin/sh
+set -eu
+if [ "$1" = "list" ]; then echo "gongsho/acme/shop/api-9"; exit 0; fi
+if [ "$1" = "run" ]; then mkdir -p gen/http; printf '{"openapi":"3.0.0"}' >gen/http/openapi3.json; exit 0; fi
+if [ "$1" = "build" ]; then
+    _o=""; _prev=""
+    for _a in "$@"; do
+        if [ "$_prev" = "-o" ]; then _o=$_a; fi
+        _prev=$_a
+    done
+    [ -n "$_o" ] || exit 1
+    mkdir -p "$(dirname -- "$_o")"
+    printf '#!/bin/sh\nexit 0\n' >"$_o"
+    chmod +x "$_o"
+    exit 0
+fi
+echo "stub-go-manifest: wrong call $*" >&2; exit 1
+SHEOF
+chmod +x "$F/mstubbin/go"
+cat >"$F/mstubbin/curl" <<'SHEOF'
+#!/bin/sh
+printf '%s\n' "$@" >>"${CURL_CALL_LOG:?}"
+exit 0
+SHEOF
+chmod +x "$F/mstubbin/curl"
+_moldpath=$PATH
+PATH="$F/mstubbin:$PATH"
+export CURL_CALL_LOG="$F/curl.calls"
+: >"$F/curl.calls"
+export LEDGER_API_URL="http://ledger.test/ledgers/abc/phases/1/complete"
+runv build acme_shop_api-9
+if [ "$_rc" = "0" ] && grep -q -F "http://ledger.test/ledgers/abc/phases/1/complete" "$F/curl.calls" \
+    && grep -q -F '"commit"' "$F/curl.calls" \
+    && printf '%s' "$_out" | grep -q -F "notified ledger API"; then
+    ok "ledger hook posts on build"
+else
+    bad "ledger hook posts on build (exit $_rc: $_out; calls: $(tr '\n' '|' <"$F/curl.calls"))"
+fi
+unset LEDGER_API_URL
+touch "$F/apps/acme/shop/api-9/plan-note"
+: >"$F/curl.calls"
+runv build acme_shop_api-9
+if [ "$_rc" = "0" ] && [ ! -s "$F/curl.calls" ] \
+    && ! printf '%s' "$_out" | grep -q -F "notified ledger"; then
+    ok "ledger hook silent without URL"
+else
+    bad "ledger hook silent without URL (exit $_rc: $_out; calls: $(tr '\n' '|' <"$F/curl.calls"))"
+fi
+PATH=$_moldpath
+unset _moldpath
+unset CURL_CALL_LOG
+rm -rf "$F/mstubbin"
 
 # --- install dispatches to vendored pnpm (fake entry records calls) ---
 mkdir -p "$F/.cache/pnpm/node_modules/.bin"

@@ -46,8 +46,11 @@ caddy_reload
 _ts=$(ts_short)
 _appdir=$(app_dir "$_id")
 _apparc="$_appdir.retired-$_ts"
+# Archive KEEPs .git history by decision (2026-11-19): the whole app dir
+# (including .git) moves alongside, never stripped, never deleted. The
+# retired archive is the audit trail; delete it by hand only.
 mv -- "$_appdir" "$_apparc" || die "cannot archive app dir"
-log "archived app to $_apparc"
+log "archived app to $_apparc (with .git history)"
 _datadir=$(data_dir "$_id")
 if [ -d "$_datadir" ]; then
     _dataarc="$_datadir.retired-$_ts"

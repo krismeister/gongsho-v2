@@ -21,6 +21,19 @@ touches verbs or the DB directly. Verbs stay dumb filesystem/proxy
 tools: no registration code, flags, or API-calling behavior is added to
 them, and they remain usable standalone as escape hatches.
 
+Exception (2026-11-19, versioning ledger — the one documented
+exception to the rule above): the phase-execution verbs (`tools/build`,
+`tools/deploy`, `tools/e2e`) POST the deployment-repo HEAD sha to
+`$LEDGER_API_URL` on success when that variable is set (the URL is the
+full phase-complete or close endpoint for the phase being executed, e.g.
+http://localhost:8181/gongsho/versioning/ledger/ledgers/<id>/phases/<seq>/complete;
+the ledger id and phase ride in the URL path, the body carries only
+`{"commit":"<sha>"}`). When `LEDGER_API_URL` is unset
+or empty, the hook is a silent no-op: zero calls, zero behavior change
+(no curl, no log). Failures of the notification itself never fail the
+verb. No other verb calls any API, and every verb remains usable
+standalone with the variable unset, so the escape-hatch guarantee holds.
+
 ## Orchestrated create
 
 Order: validate lineage → mint GUID → sibling-slug check → store row →

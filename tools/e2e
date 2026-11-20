@@ -130,6 +130,11 @@ done
 if [ "$_rfail" -eq 0 ]; then
     _failed=0
     log "e2e passed"
+    # Versioning-ledger completion hook (env-gated; silent no-op when unset).
+    for _mid in $_ids; do
+        ledger_notify "$_mid" "e2e"
+    done
+    unset _mid
 else
     log "e2e failed"
 fi

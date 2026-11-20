@@ -93,6 +93,28 @@ if [ "$_kind" = "api" ]; then
     sh "$_d/migrate" "$_id" || die "migrate step failed"
 fi
 
+# Commit model: every deployment is its own git repo under apps/<path>.
+# create git-inits it (plus a scaffold commit) so later work follows the
+# e2e-green-then-commit-then-POST-sha discipline: run the harness e2e
+# green, commit the deployment repo, POST the resulting sha to the
+# versioning-ledger API (see the ledger deployment README). Never fails
+# the create when git is missing — the discipline needs a repo, but a
+# scaffold without history is still a valid escape hatch.
+if command -v git >/dev/null 2>&1; then
+    if [ ! -d "$_app/.git" ]; then
+        ( cd "$_app" && git init -q ) || die "git init failed in $_app"
+        log "git-inited deployment repo"
+    fi
+    if ( cd "$_app" && git rev-parse --verify HEAD >/dev/null 2>&1 ); then
+        log "deployment repo already has commits (keeping history)"
+    else
+        ( cd "$_app" && git add -A && git -c user.name=gongsho -c user.email=gongsho@localhost commit -qm "scaffold $_id ($_template $_ver)" ) || die "scaffold commit failed"
+        log "scaffold committed"
+    fi
+else
+    log "git not found; skipping git-init (commit discipline needs a repo)"
+fi
+
 ensure_proxy_file "$_id"
 log "rendered proxy file"
 caddy_reload
