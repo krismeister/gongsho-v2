@@ -6,10 +6,11 @@ three efforts in order: **templates**, then the **console**, then
 
 ## Where things stand
 
-**Templates — done.** Two runnable templates (`goa-api`, `react-ui`)
-usable with Muse CLI, plus ID rules, Muse-ready READMEs, worked
-examples, and one combined local demo wiring both. Per-API SQLite lives
-inside `goa-api`, not as a separate template. Done meant: a fresh
+**Templates — done.** Runnable templates usable with a coding-agent CLI,
+plus ID rules, agent-ready READMEs, worked examples, and combined demo
+wiring.
+Per-API SQLite lives inside the API template, not as a separate
+template. Done meant: a fresh
 session scaffolds from READMEs alone and passes the same health checks
 as the direct path, and the combined demo runs and resets cleanly. The
 full record lives in [templates.md](./templates.md).
@@ -40,7 +41,7 @@ These decisions hold until someone makes the case to change them:
   future swap.
 - **Flows:** everything synchronous in the current scope (UI → API →
   DB). A queue returns when the first async need appears.
-- **Process:** built with Muse CLI; template READMEs are the primary
+- **Process:** built with a coding-agent CLI; template READMEs are the primary
   interface, and any local helper is optional convenience that must
   never be the only path. Supervision is a pidfile supervisor behind a
   per-deployment start/stop/restart/health interface; other
