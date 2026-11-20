@@ -1,11 +1,11 @@
 # Template: langchain-api (v1.0)
 
-TypeScript LangGraph planning API: clarify loop, per-version approval
-gate, frozen plan artifact. Each deployment owns one SQLite database
-(graph checkpoints plus versioned drafts) and serves one unix socket
-behind Caddy. This README is the scaffold contract: a fresh session
-follows it with no other tribal knowledge. The `create` verb implements
-the render section mechanically.
+TypeScript LangGraph foundation API: one counter capability over
+sessions, a SQLite-backed checkpointer, and state projection. Each
+deployment owns one SQLite database (graph checkpoints plus sessions)
+and serves one unix socket behind Caddy. This README is the scaffold
+contract: a fresh session follows it with no other tribal knowledge.
+The `create` verb implements the render section mechanically.
 
 ## Pinned versions
 
@@ -39,30 +39,33 @@ after scaffold changes nothing). Resolved at authoring (2026-11-18):
   `{"path": ..., "status": ..., "body": ...}`.
 - `app/` — scaffold source, copied to the deployment (only part Muse edits
   downstream): `src/` (env, db, model, saver, graph, server, main),
-  `migrations/` (sessions, drafts, checkpoint tables), `gen/openapi.json`
+  `migrations/` (sessions, checkpoint tables), `gen/openapi.json`
   (committed, served verbatim), `e2e/` (node:test flow), `.example.env`,
   `package.json`/`pnpm-lock.yaml`, `README.md`. `dist/` and
   `node_modules/` are never committed: build emits `dist/`, install
   provides `node_modules/`.
 
-## Model protocol
+## Counter capability
 
-One text protocol between graph and model: replies are `QUESTION: <text>`
-or `PLAN: <json>`. The stub implements it deterministically; a real
-model follows the system prompt in `src/model.ts`. Apps replace the
-protocol with structured output as they grow — the approval gate and
-draft store do not depend on it.
+One example capability showing where to add nodes and routes: `POST
+/sessions/:id/turns` takes `{"delta": number}`, streams one graph step
+through the single `core` node (adds the delta to the running count),
+and returns `{count}`; `GET /sessions/:id/state` projects the
+checkpointed count (`{}` before the first turn). Grow by adding channels
+in `src/graph.ts`, nodes in `buildGraph`, and routes in `src/server.ts`
+plus the spec. `src/model.ts` stays prompt-in/text-out for future nodes
+and is called by no route.
 
 ## Scaffold (manual)
 
-For ID `acme_shop_plan-1` (`acme/shop/plan-1`), from `GONGSHO_HOME` (the
+For ID `acme_shop_counter-1` (`acme/shop/counter-1`), from `GONGSHO_HOME` (the
 parent of the `gongsho_v2` checkout):
 
 ```sh
-mkdir -p apps/acme/shop/plan-1
-cp -r gongsho_v2/templates/langchain-api/app/. apps/acme/shop/plan-1/
-cd apps/acme/shop/plan-1
-sed -i 's|{{ID}}|acme_shop_plan-1|g; s|{{PATH}}|acme/shop/plan-1|g' README.md
+mkdir -p apps/acme/shop/counter-1
+cp -r gongsho_v2/templates/langchain-api/app/. apps/acme/shop/counter-1/
+cd apps/acme/shop/counter-1
+sed -i 's|{{ID}}|acme_shop_counter-1|g; s|{{PATH}}|acme/shop/counter-1|g' README.md
 cp .example.env .env
 sh ../../../gongsho_v2/tools/pnpm install   # from the deployment dir
 sh ../../../gongsho_v2/tools/pnpm exec tsc -b

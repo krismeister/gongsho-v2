@@ -1,17 +1,6 @@
-CREATE TABLE planning_sessions (
+CREATE TABLE sessions (
   id TEXT PRIMARY KEY,
-  status TEXT NOT NULL DEFAULT 'open',
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-);
-
-CREATE TABLE plan_versions (
-  session_id TEXT NOT NULL REFERENCES planning_sessions(id),
-  version INTEGER NOT NULL,
-  body TEXT NOT NULL,
-  plan_hash TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'draft',
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  PRIMARY KEY (session_id, version)
 );
 
 CREATE TABLE graph_checkpoints (

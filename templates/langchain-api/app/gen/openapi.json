@@ -1,6 +1,6 @@
 {
   "openapi": "3.0.3",
-  "info": {"title": "planning api", "version": "1.0"},
+  "info": {"title": "langchain api", "version": "1.0"},
   "paths": {
     "/healthz": {
       "get": {
@@ -51,49 +51,26 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["message"],
-                "properties": {"message": {"type": "string"}}
+                "required": ["delta"],
+                "properties": {"delta": {"type": "number"}}
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "turn reply",
+            "description": "counter count",
             "content": {"application/json": {"schema": {"type": "object"}}}
           }
         }
       }
     },
-    "/sessions/{id}/approvals": {
-      "post": {
-        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["version", "approved"],
-                "properties": {"version": {"type": "integer"}, "approved": {"type": "boolean"}}
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "approval verdict",
-            "content": {"application/json": {"schema": {"type": "object"}}}
-          }
-        }
-      }
-    },
-    "/sessions/{id}/drafts/latest": {
+    "/sessions/{id}/state": {
       "get": {
         "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
         "responses": {
           "200": {
-            "description": "latest frozen draft",
+            "description": "checkpoint count projection",
             "content": {"application/json": {"schema": {"type": "object"}}}
           }
         }
