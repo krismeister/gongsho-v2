@@ -21,7 +21,7 @@ The immediate objective is **dogfooding**: deliver a local development system ca
 
 ## 2. Definition of the first release
 
-The developer opens a local builder, selects the platform project, sends a prompt to OpenCode, watches its progress, sees a live preview of a separate candidate version, reviews tests and a Git diff, and explicitly promotes a validated change. If the candidate fails, the working builder remains available. The same system can create and run an ordinary generated application.
+In v0.1 the developer drives a local builder from the CLI: opens the platform project, sends a prompt to OpenCode, follows progress in the terminal, checks a live preview of a separate candidate version, reviews tests and a Git diff, and explicitly approves a validated change via CLI. If the candidate fails, the working builder remains available. The same system can create and run an ordinary generated application. The GUI builder flow (open/select/watch/approve in browser) lands in v0.2.
 
 v0.1 is CLI-first. v0.2 adds the GUI, promotion gate, and compose behind an architecture checkpoint.
 
