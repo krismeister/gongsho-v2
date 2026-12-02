@@ -1,0 +1,19 @@
+{
+  "fixture_health_ms": {
+    "cold_n": 5,
+    "cold_p50": 2380.823,
+    "cold_p95": 2381.018,
+    "warm_n": 50,
+    "warm_p50": 9.444,
+    "warm_p95": 10.253
+  },
+  "host_peak_rss_kb": 158420,
+  "notes": "Host-process timings; guest memory capped at 128MiB. No capacity targets claimed.",
+  "toolchain": {
+    "go_version": "go1.27.3-X:nodwarf5",
+    "recorded_utc": "2026-12-02T04:20:56Z",
+    "sdk_commit": "2d084f0",
+    "sqlite_driver": "v1.64.0",
+    "wazero_version": "v1.12.0"
+  }
+}

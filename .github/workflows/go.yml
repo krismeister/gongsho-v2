@@ -1,0 +1,20 @@
+name: go
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        tags: ["", "local"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: build (${{ matrix.tags || 'default' }})
+        run: go build -tags "${{ matrix.tags }}" ./...
+      - name: test (${{ matrix.tags || 'default' }})
+        run: go test -tags "${{ matrix.tags }}" ./...
