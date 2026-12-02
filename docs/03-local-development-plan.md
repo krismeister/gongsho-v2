@@ -2,9 +2,9 @@
 
 *AI application platform | Bootstrap to self-development*
 
-*Version 0.2 • Delivery roadmap • 2 December 2026*
+*Version 0.3 • Delivery roadmap • 2 December 2026*
 
-## Decision log (v0.2 — 2 Dec 2026)
+## Decision log (v0.3 — 2 Dec 2026)
 
 - Reset to clean tree; prior harness on branch archive/harness-20261202, tag harness-final. Live sources remain in sibling ../apps, DBs in ../data.
 - v0.1 rescoped CLI-first: A+B+C+E1-E2. D (GUI D1-D4) + E3-E5 (gate/promotion/recovery) move to v0.2 behind an architecture checkpoint. superlocal.docker.compose noted for v0.2.
@@ -12,6 +12,7 @@
 - SQL v0.1: trusted-projects-only (hole documented). Snapshots via Backup API or VACUUM INTO; raw cp of live WAL forbidden.
 - Identity + snapshots swap at compile time (-tags local vs default, fail closed). P1/P2 frozen as DRAFT until E passes.
 - docs/ is current truth, rewritten in place; superseded versions frozen in docs/_archive/.
+- v0.3 adds stage/lifecycle visuals + tightened CLI contract; no scope change.
 
 ## 1. Objective and release gate
 
@@ -27,6 +28,24 @@ v0.1 is CLI-first: P0 runtime + local dev + CLI coding agent + E1-E2. v0.2 adds 
 | Builder UI | CLI-driven preview/diff/approval; DTOs defined in B | D1-D4 GUI: projects, conversation, preview/logs, diff + approval |
 | Self-development | E1-E2: platform_native checkout, CLI preview | E3-E5: independent gate, atomic switch, rollback, recovery CLI |
 | Compose | Deferred | superlocal.docker.compose → v0.2 |
+
+```mermaid
+flowchart LR
+    subgraph V01["v0.1 CLI-first"]
+        A[A: WASI runtime - fixture + wazero + ABI + SQLite]
+        B[B: local dev - manifest + migrate + preview + CLI]
+        C[C: sandbox - Docker + OpenCode v2.4.3 + lease]
+        E12[E1-E2: self-preview - platform_native candidate CLI-driven]
+        A --> B --> C --> E12
+    end
+    subgraph V02["v0.2 after checkpoint"]
+        D[D: builder GUI - D1 projects/status, D2 conversation, D3 preview/logs, D4 diff/approval]
+        E345[E3-E5: gate + promote - validate + switch + rollback]
+        COMP[superlocal.docker.compose - reproducible dev]
+        E12 --> D --> E345
+    end
+    CHECK{{architecture checkpoint}} -.-> D
+```
 
 Defer user login, billing, Redis/BullMQ, Flowise, PostgreSQL, Turso (wired adapter), managed Git, cloud sandboxes, Linode, DNS/TLS, load balancers and Kubernetes. A local fixed identity (build-tag `local` only) and isolated scope are sufficient; model API calls may still incur cost. Use the existing migration mechanism via a small adapter rather than replacing it.
 
@@ -67,6 +86,21 @@ A generated project has its own ui/, api/, database/, tests/, agents/ (later), p
 | B3 | Implement Vite preview, Wasm reload and API proxy. | One browser form creates record through actual Wasm. |
 | B4 | Add CLI status/logs/build/test/validate and Playwright integration. | Developer can drive whole cycle manually without AI. |
 
+```mermaid
+flowchart TD
+    INIT["platform init project"] --> DEV["platform dev start"]
+    DEV --> MIG["platform db migrate/seed"]
+    MIG --> API["platform api build/reload"]
+    API --> PREV["browser preview - Vite + Wasm worker"]
+    PREV --> TEST["platform test api/ui/all - isolated test DB"]
+    TEST -->|pass| BUILD["platform build - commit + hashes"]
+    TEST -->|fail| FIX["fix + reload"]
+    FIX --> PREV
+    BUILD --> VAL["platform validate - DTO check"]
+    VAL -->|v0.1: advisory| CAND["E1-E2 candidate preview"]
+    VAL -->|v0.2: gate E3| PROM["promote/rollback"]
+```
+
 ### B2 snapshot seam (build-selected)
 
 B2 owns the `Snapshooter` interface + file impl. Turso download wiring is the second slice of B2. CLI `build`/`validate` emit future promote-compatible shapes (commit + artifact hashes) so E3-E5 can consume them unchanged in v0.2. B exit + preview-DB isolation via safe snapshot (Backup API or VACUUM INTO, never raw WAL cp).
@@ -101,17 +135,17 @@ From a clean checkout, a single documented bootstrap command creates the workspa
 
 ### Proposed CLI (management plane, not guest SDK)
 
-```
-platform init <project>             # create repo/template/manifest
-platform dev start|stop|status|logs # supervise project processes
-platform api build|reload          # compile and activate draft Wasm
-platform db migrate|seed|snapshot|restore|reset
-platform test api|ui|all           # isolated test DB, reports
-platform build                    # immutable candidate artifacts (promote-compatible shapes)
-platform validate                 # run external acceptance gate (CLI in v0.1; independent gate E3 in v0.2)
-```
+all commands support --json (JSON on stdout, human text otherwise); errors to stderr as ok:false + code/message; exit 0 ok, 2 usage, 3 validation/test failure, 4 infra. Promote/rollback DTOs defined in B and enforced in v0.2: project_id, commit, api_sha256, ui_sha256, schema_version, idempotency_key; stale-approval rejection on hash mismatch.
 
-Commands resolve project and environment from supervisor configuration. db restore/reset is local draft/test only. Publish and stable-platform promotion require explicit operator authorization outside OpenCode's terminal. CLI should support --json output, structured errors, exit codes, timeouts and redacted logs. `promote`/`rollback`/`validate` DTOs (commit + hashes, stale-approval rejection, idempotency key) are defined in B so v0.2 can reuse them unchanged.
+| Command | Purpose | Key flags | JSON out |
+|---|---|---|---|
+| platform init <project> | scaffold repo + manifest + template | --kind wasm_app OR platform_native, --path | ok, project_id, path |
+| platform dev start/stop/status/logs | supervise processes | start --port --metadata_db; logs --follow --tail N | state, preview_url, draft_commit, session_id |
+| platform api build/reload | compile + activate draft Wasm | build --out dist/; reload --watch | artifact, sha256, sdk, abi, go |
+| platform db migrate/seed/snapshot/restore/reset | data lifecycle (draft/test only) | snapshot --dest, restore --snap, reset --yes | schema_version, snapshot_path |
+| platform test api/ui/all | isolated test DB + reports | --db test, --report junit OR json | passed, failed, report_path |
+| platform build | immutable candidate artifacts | --freeze | commit, api_sha256, ui_sha256, schema_version |
+| platform validate | DTO + acceptance check (gate in v0.2) | --candidate <commit> | ok, gate_report, failures[] |
 
 ## 4. Milestone C: isolated OpenCode development workspace
 
@@ -123,6 +157,21 @@ Commands resolve project and environment from supervisor configuration. db resto
 | C4 | Add Go OpenCode adapter (v2.4.3, vendored OpenAPI at C-start): create/list session, prompt, cancel, subscribe, restore history. Normalize message.delta, tool.start/finish, build/test.result, session.status, run.error/end from that snapshot. | Two turns and a reconnect preserve session context. |
 | C5 | Add AGENTS.md instructions and Playwright MCP / CLI tools. | Agent changes UI/API, runs tests and repairs a deliberate failure. |
 | C6 | Persist Git commits, source, state and bounded artifacts; reconcile after restarts. | Delete container, reopen saved project and resume work. |
+
+```mermaid
+stateDiagram-v2
+    [*] --> CREATED
+    CREATED --> STARTING
+    STARTING --> READY
+    READY --> BUSY : prompt received
+    BUSY --> READY : run end
+    READY --> STOPPING : stop
+    STOPPING --> STOPPED
+    STARTING --> FAILED : startup error
+    FAILED --> STARTING : explicit restart
+    STOPPED --> [*]
+    note right of BUSY : one active run per session; lease per project
+```
 
 Start OpenCode using its supported headless server command for the pinned release v2.4.3 (for versions supporting it, opencode serve --hostname 127.0.0.1 --port 4096). Vendor the OpenAPI snapshot at C-start; generate the adapter from or verify against that snapshot — upstream endpoints and event shapes can change. Normalize only the event names listed in C4 from that snapshot. A sandbox-side agent or private channel allows the supervisor to communicate with the loopback server. Do not expose OpenCode directly to the browser or public network.
 

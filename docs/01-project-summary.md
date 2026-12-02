@@ -2,7 +2,7 @@
 
 *AI application platform | Architecture and product direction*
 
-*Version 0.2 • Local-first architecture • 2 December 2026*
+*Version 0.3 • Local-first architecture • 2 December 2026*
 
 ## Decision log (v0.2 — 2 Dec 2026)
 

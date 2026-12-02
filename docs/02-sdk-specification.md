@@ -2,7 +2,7 @@
 
 *AI application platform | Proposed Go SDK v0.1 and host ABI v1*
 
-*Version 0.2 • Engineering specification • 2 December 2026*
+*Version 0.3 • Engineering specification • 2 December 2026*
 
 ## Decision log (v0.2 — 2 Dec 2026)
 
