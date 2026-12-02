@@ -2,20 +2,31 @@
 
 *AI application platform | Proposed Go SDK v0.1 and host ABI v1*
 
-*Version 0.1 • Engineering specification • 1 December 2026*
+*Version 0.2 • Engineering specification • 2 December 2026*
+
+## Decision log (v0.2 — 2 Dec 2026)
+
+- Reset to clean tree; prior harness on branch archive/harness-20261202, tag harness-final. Live sources remain in sibling ../apps, DBs in ../data.
+- v0.1 rescoped CLI-first: A+B+C+E1-E2. D (GUI D1-D4) + E3-E5 (gate/promotion/recovery) move to v0.2 behind an architecture checkpoint. superlocal.docker.compose noted for v0.2.
+- Module: github.com/krismeister/gongsho-v2. OpenCode pinned v2.4.3 (vendored OpenAPI at C-start).
+- SQL v0.1: trusted-projects-only (hole documented). Snapshots via Backup API or VACUUM INTO; raw cp of live WAL forbidden.
+- Identity + snapshots swap at compile time (-tags local vs default, fail closed). P1/P2 frozen as DRAFT until E passes.
+- docs/ is current truth, rewritten in place; superseded versions frozen in docs/_archive/.
 
 ## 1. Purpose and scope
 
 The SDK is the programming contract for AI-generated Go applications. It provides familiar Go libraries while keeping infrastructure authority in a trusted host. The host may implement capabilities locally or delegate to shared backend services. A future change from SQLite to Turso, or local files to S3, should not change application source code.
 
-The API names and ABI below are the platform's proposed contract, not APIs supplied by wazero, OpenCode or Flowise. The first release implements only P0 operations; P1 and P2 are specified extension contracts, not required for dogfooding. The placeholder Go module path example.com/platform/sdk must be replaced once the repository's module path is chosen.
+The API names and ABI below are the platform's proposed contract, not APIs supplied by wazero, OpenCode or Flowise. The first release implements only P0 operations; P1 and P2 are specified extension contracts, not required for dogfooding.
+
+Module: `github.com/krismeister/gongsho-v2`. SDK import path: `github.com/krismeister/gongsho-v2/sdk/go/...` (packages `app`, `db`, `identity`, `log` at P0). Toolchain versions (Go, wazero, SDK) are recorded at A1, not invented here; do not hard-code version numbers in this spec.
 
 | **Package** | **Responsibility** | **Delivery** |
 | --- | --- | --- |
 | app | HTTP request adapter and response helpers | P0 |
 | db | Queries, writes, atomic batches | P0 |
 | log | Structured diagnostic events | P0 |
-| identity | Read-only execution/user identity | P0 fixed local identity |
+| identity | Read-only execution/user identity | P0 fixed local identity (build-tag split; see §6) |
 | storage | App-scoped objects | P1; local only if needed early |
 | httpclient | Governed outbound requests | P1 |
 | agents | Invoke/resume customer Flowise workflows | P1 |
@@ -100,7 +111,9 @@ SDK common type: type Error struct { Code string; Message string; Retryable bool
 
 ## 5. Database contract (P0)
 
-One database per application and environment. The host, not the guest, chooses the database. SQLite locally; a future Turso adapter must pass the same contract tests. The local service keeps a single writer connection per active database and a bounded reader pool where appropriate. WAL mode permits concurrent reads with serialized writes; use short transactions, busy deadlines and parameter binding. Do not share live WAL files across machines.
+v0.1 posture — trusted projects only. Until SQLite authorizer/parser enforcement lands, the local dev runtime is limited to trusted projects. This hole is documented here and must be closed before untrusted tenants.
+
+One database per application and environment. The host, not the guest, chooses the database. SQLite locally; a future Turso adapter must pass the same contract tests. The local service keeps a single writer connection per active database and a bounded reader pool where appropriate. WAL mode permits concurrent reads with serialized writes; use short transactions, busy deadlines and parameter binding. Do not share live WAL files across machines. Raw cp of a live WAL database is forbidden — use SQLite Backup API or VACUUM INTO (see snapshot seam below).
 
 ```
 // package db (illustrative public signatures)
@@ -127,9 +140,43 @@ Runtime SQL may access only the application's data. Reject ATTACH/DETACH, extens
 
 Batch does not support branching on prior statement results. Use conditional SQL and database constraints for concurrency-sensitive invariants; add a more expressive bounded transaction protocol only if a demonstrated use case requires it.
 
+### Snapshot seam (§5.x — build-selected)
+
+CLI snapshot/restore goes through a `Snapshooter` interface, never raw file copies:
+
+```
+// internal/snapshots (no tag)
+type Snapshooter interface {
+  Snapshot(ctx context.Context, dbPath, destPath string) error
+  Restore(ctx context.Context, snapPath, dbPath string) error
+}
+```
+
+- `file.go` (`//go:build local`): safe file API — MUST use SQLite Backup API or VACUUM INTO. Raw cp of live WAL forbidden.
+- `turso.go` (`//go:build !local`): versioned DB via Turso, download to destPath. v0.1: stub returns NOT_SUPPORTED; full wiring is the second slice of B2.
+- CLI calls the interface, never branches on tags. See full tag-split contract in §6 and 03 §B2.
+
 ## 6. Identity, logging and error semantics (P0)
 
-Local dogfooding uses a fixed supervisor-injected developer identity and isolated project scope. Never trust guest IDs. Production must reject the local identity adapter.
+Both splits swap at compile time via `-tags local`, never via guest input or runtime config in v0.1. Default build (no tags) fails closed.
+
+Identity — internal/identity/:
+  provider.go (no tag): Scope{ProjectID, Environment, ReleaseID, RequestID, UserID}; Provider interface{ Resolve(ctx, RequestMeta)(Scope,error); Mode() string }
+  fixed.go (//go:build local): New() returns fixed super-admin for superlocal dev only.
+  scoped.go (//go:build !local): New() returns scoped-from-config; NewFixed() returns error "fixed identity unavailable in this build".
+  Supervisor with default build + identity_mode:fixed must refuse to start (named error, no fallback). Guest sdk/go/identity unchanged.
+  Tests: `go test -tags local ./internal/identity/` fixed resolves; `go test ./internal/identity/` fixed unavailable, scoped rejects empty scope.
+
+Snapshots — internal/snapshots/:
+  snapshots.go (no tag): Snapshooter interface{ Snapshot(ctx, dbPath, destPath) error; Restore(ctx, snapPath, dbPath) error }
+  file.go (//go:build local): MUST use SQLite Backup API or VACUUM INTO. Raw cp of live WAL forbidden.
+  turso.go (//go:build !local): versioned DB via Turso, download to destPath. v0.1: stub returns NOT_SUPPORTED; full wiring second slice of B2.
+  CLI calls the interface, never branches on tags.
+
+Build wiring (Makefile):
+  build-local: go build -tags local ./... | build: go build ./...
+  test-local: go test -tags local ./... | test: go test ./...
+  CI runs both matrices. Dockerfile.dev (later superlocal.docker.compose) uses build-local; server-dev uses plain build.
 
 ```
 // package identity
@@ -174,6 +221,8 @@ Provisional limits: also bound host CPU, RSS, disk, logs and cache. Enable wazer
 
 ## 8. Storage and outbound integrations (P1)
 
+> DRAFT — reference only until E passes. Do not build to this in v0.1.
+
 Implement only as use cases emerge. The SDK exposes the same operation names in local and hosted modes, but all resource resolution occurs in the host. The following public contracts are proposed and must be versioned before implementation.
 
 ```
@@ -206,6 +255,8 @@ Implement DBProvider, ObjectStore, IntegrationClient, IdentityProvider, AgentPro
 
 ## 9. Customer agent integration (P1)
 
+> DRAFT — reference only until E passes. Do not build to this in v0.1.
+
 Flowise is a future adapter. It is not required for the first self-hosting release. Register a validated agent definition once per published version; store the mapping (app, release, agent alias) -> flow ID. The trusted platform service owns Flowise authentication, session mapping and conversation access. OpenCode's coding sessions remain separate.
 
 ```
@@ -224,6 +275,8 @@ Conversation IDs are opaque platform identifiers; the host validates project and
 Synchronous guest Invoke is suitable only for bounded calls that fit the deadline. For long-running agents, use a native gateway endpoint returning SSE or a durable run ID (P2). Do not hold a guest instance or DB transaction while waiting for human approval. Native gateway streaming can proxy validated Flowise SSE events and normalize them; no raw internal tool events or credentials are exposed. Flowise licensing, tenant isolation, executable-code nodes, capacity and queue mode must be evaluated before customer hosting.
 
 ## 10. Additional capability contracts (P2)
+
+> DRAFT — reference only until E passes. Do not build to this in v0.1.
 
 | **Package / SDK signatures (proposed)** | **Host semantics** |
 | --- | --- |
@@ -248,6 +301,8 @@ A release manifest is produced by the trusted build pipeline. A project manifest
 ```
 
 P0 grants db.read, db.write, log.write, identity.read as needed; future capabilities include storage.read/write, integration-specific calls and agent aliases. Identity comes only from a trusted execution context. Manifest hashes are verified before loading artifacts. Production policy defaults to deny. Local mode may grant a fixed scoped identity without login but must still separate project DBs and block access to supervisor resources.
+
+`identity_mode` and `snapshot_backend` are build-selected, never guest-requestable. Guests cannot request fixed identity or choose a snapshot backend via SDK input, manifest, or RPC args; the supervisor's build tags (`local` vs default) decide. Default build fails closed.
 
 Keep guest SDK thin; compatible host fixes require only redeploying host services. A guest SDK bug, Go vulnerability or changed guest dependency requires rebuilding affected Wasm artifacts. Record SDK, ABI, Go toolchain, runtime version and dependencies for every release. Breaking wire changes introduce another ABI namespace; support old versions during migration. Runtime upgrades invalidate cached native compilation artifacts when incompatible. Store raw Wasm as canonical artifact, not untrusted native compiled cache files.
 
