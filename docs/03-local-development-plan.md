@@ -4,16 +4,6 @@
 
 *Version 0.3 • Delivery roadmap • 2 December 2026*
 
-## Decision log (v0.3 — 2 Dec 2026)
-
-- Reset to clean tree; prior harness on branch archive/harness-20261202, tag harness-final. Live sources remain in sibling ../apps, DBs in ../data.
-- v0.1 rescoped CLI-first: A+B+C+E1-E2. D (GUI D1-D4) + E3-E5 (gate/promotion/recovery) move to v0.2 behind an architecture checkpoint. superlocal.docker.compose noted for v0.2.
-- Module: github.com/krismeister/gongsho-v2. OpenCode pinned v2.4.3 (vendored OpenAPI at C-start).
-- SQL v0.1: trusted-projects-only (hole documented). Snapshots via Backup API or VACUUM INTO; raw cp of live WAL forbidden.
-- Identity + snapshots swap at compile time (-tags local vs default, fail closed). P1/P2 frozen as DRAFT until E passes.
-- docs/ is current truth, rewritten in place; superseded versions frozen in docs/_archive/.
-- v0.3 adds stage/lifecycle visuals + tightened CLI contract; no scope change.
-
 ## 1. Objective and release gate
 
 Deliver a local builder that can safely modify, test and promote a candidate of itself. Do not wait for public hosting infrastructure. The first useful version must let one developer use OpenCode to improve the platform's source in an isolated workspace while the last known-good platform remains operational.

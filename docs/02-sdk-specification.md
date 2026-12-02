@@ -4,15 +4,6 @@
 
 *Version 0.3 • Engineering specification • 2 December 2026*
 
-## Decision log (v0.2 — 2 Dec 2026)
-
-- Reset to clean tree; prior harness on branch archive/harness-20261202, tag harness-final. Live sources remain in sibling ../apps, DBs in ../data.
-- v0.1 rescoped CLI-first: A+B+C+E1-E2. D (GUI D1-D4) + E3-E5 (gate/promotion/recovery) move to v0.2 behind an architecture checkpoint. superlocal.docker.compose noted for v0.2.
-- Module: github.com/krismeister/gongsho-v2. OpenCode pinned v2.4.3 (vendored OpenAPI at C-start).
-- SQL v0.1: trusted-projects-only (hole documented). Snapshots via Backup API or VACUUM INTO; raw cp of live WAL forbidden.
-- Identity + snapshots swap at compile time (-tags local vs default, fail closed). P1/P2 frozen as DRAFT until E passes.
-- docs/ is current truth, rewritten in place; superseded versions frozen in docs/_archive/.
-
 ## 1. Purpose and scope
 
 The SDK is the programming contract for AI-generated Go applications. It provides familiar Go libraries while keeping infrastructure authority in a trusted host. The host may implement capabilities locally or delegate to shared backend services. A future change from SQLite to Turso, or local files to S3, should not change application source code.
