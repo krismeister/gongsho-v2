@@ -31,15 +31,10 @@ offers the replacement during install.)
 
 ## Docs
 
-Read in order:
-
 - `docs/index.md` — what gongsho is and where to go next.
-- `docs/install.md` — toolchain, first boot, verification.
-- `docs/skills.md` — which agent does what.
-- `docs/planning/roadmap.md` — direction, durable decisions, and the
-  canonical deferred list.
-- `docs/planning/templates.md` — how the templates effort was built.
-- `docs/ai/` — agent entry, runbook, and frozen contracts.
+- `docs/branding/` — the current brand standard (style guide).
+- `docs/_archive/` — superseded docs, frozen reference: old install,
+  skills, agent contracts (`ai/`), and planning notes.
 
 ## Layout
 
